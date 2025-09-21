@@ -1,0 +1,48 @@
+INTEGRATION INSTRUCTIONS (copy/paste into your components):
+
+1) Add sample audio files into project:
+   - /public/audio/bell.wav  (bell sound)
+   - /public/audio/ancient_whispers.mp3
+   - /public/audio/static.mp3
+
+2) Use the useAudioEngine hook in components. Example update for SpiritBell.tsx:
+
+--- SpiritBell.play sample snippet ---
+import React, { useEffect } from 'react';
+import { useAudioEngine } from '@/hooks/useAudioEngine';
+
+const SpiritBell = ({ shouldRing, onRingComplete }) => {
+  const engine = useAudioEngine();
+
+  useEffect(() => {
+    let stopFn;
+    if (shouldRing) {
+      // play bell once
+      engine.playSample('/audio/bell.wav', { volume: 0.9 });
+      // optionally play a short static burst
+      engine.playSample('/audio/static.mp3', { volume: 0.2 });
+      // notify when done (bell sample length)
+      const t = setTimeout(() => { onRingComplete(); }, 1200);
+      return () => clearTimeout(t);
+    }
+  }, [shouldRing]);
+
+  return (... original JSX ...);
+};
+--- end snippet ---
+
+3) SpiritBox: call engine.startNoise() to start ambient noise, and engine.startSweep(...) for sweep effect.
+   Example in SpiritBox on StartScan:
+     const stopNoise = await engine.startNoise({ volume: 0.03 });
+     const stopSweep = await engine.startSweep({ minHz:500, maxHz:3000, rate: 4 });
+
+   Save the returned stop functions and call them on StopScan to silence the engine.
+
+4) Microphone capture: inside your top-level AppLayout or EVPRecorder you can call useMicrophone.startMic() and then read rms values to trigger bell:
+   const mic = useMicrophone();
+   await mic.startMic();
+   if (mic.rms > 0.02) setBellShouldRing(true);
+
+5) Dev notes: Serve over HTTPS for mic to work. Use Netlify/Vercel or `vite` with local https certs.
+
+If you want, I can apply the exact code edits to SpiritBell.tsx and SpiritBox.tsx within the repo now — or generate modified component files for you to drop in. Tell me which you'd prefer.
